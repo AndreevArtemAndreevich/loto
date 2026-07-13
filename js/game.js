@@ -2,8 +2,9 @@
 
 /* ================= НАСТРОЙКИ ================= */
 
-const DEFAULT_SETTINGS = { cards: 2, speed: "mid", voice: true, sound: true, hints: true };
+const DEFAULT_SETTINGS = { cards: 2, speed: "mid", voice: true, sound: true, hints: true, bet: 5 };
 const SPEED_MS = { slow: 9000, mid: 6500, fast: 4500 };
+const PLAYERS = 5; // бабушка + 4 бота: банк = ставка × 5
 
 let settings = loadSettings();
 
@@ -15,6 +16,18 @@ function loadSettings() {
 }
 function saveSettings() {
   localStorage.setItem("loto-settings", JSON.stringify(settings));
+}
+
+/* ================= МОНЕТЫ ================= */
+
+let money = loadMoney();
+
+function loadMoney() {
+  const v = parseInt(localStorage.getItem("loto-money"), 10);
+  return Number.isFinite(v) && v >= 0 ? v : 200;
+}
+function saveMoney() {
+  localStorage.setItem("loto-money", String(money));
 }
 
 /* ================= УТИЛИТЫ ================= */
@@ -66,6 +79,46 @@ function generateCard() {
     colRows[c].forEach((r, i) => { grid[r][c] = nums[i]; });
   }
   return grid;
+}
+
+/* ================= БОЧОНОК (SVG) ================= */
+
+let svgSeq = 0;
+
+function barrelSVG(num) {
+  const id = "brl" + (++svgSeq);
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <radialGradient id="${id}f" cx="38%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#ffeecb"/><stop offset=".5" stop-color="#edc98e"/>
+      <stop offset=".82" stop-color="#d3a262"/><stop offset="1" stop-color="#b07f42"/>
+    </radialGradient>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93622f"/><stop offset=".55" stop-color="#6d4218"/><stop offset="1" stop-color="#4a2a0c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="62.5" r="56.5" fill="rgba(28,12,0,.4)"/>
+  <circle cx="60" cy="59" r="56.5" fill="url(#${id}r)"/>
+  <circle cx="60" cy="59" r="48.5" fill="url(#${id}f)"/>
+  <g fill="none" stroke="#7a4b1d">
+    <circle cx="60" cy="59" r="48.5" stroke-opacity=".55" stroke-width="2"/>
+    <circle cx="60" cy="59" r="42" stroke-opacity=".28" stroke-width="2.4"/>
+    <path d="M25 45 Q60 34 95 45" stroke-opacity=".18" stroke-width="2"/>
+    <path d="M22 62 Q60 52 98 62" stroke-opacity=".14" stroke-width="2"/>
+    <path d="M27 80 Q60 72 93 80" stroke-opacity=".16" stroke-width="2"/>
+  </g>
+  <ellipse cx="41" cy="33" rx="17" ry="8.5" fill="#fff" opacity=".4" transform="rotate(-28 41 33)"/>
+  <text x="60" y="63" text-anchor="middle" dominant-baseline="central"
+    font-family="Arial, sans-serif" font-weight="900" font-size="48"
+    fill="rgba(255,248,225,.8)">${num}</text>
+  <text x="60" y="60" text-anchor="middle" dominant-baseline="central"
+    font-family="Arial, sans-serif" font-weight="900" font-size="48"
+    fill="#3a2306" class="barrel-num">${num}</text>
+</svg>`;
+}
+
+function setBarrelNum(container, num) {
+  container.querySelectorAll("text").forEach((t) => { t.textContent = num; });
 }
 
 /* ================= ЗВУК ================= */
@@ -129,10 +182,10 @@ const BOT_POOL = [
 let game = null; // null когда не играем
 
 function newGame() {
-  const bots = shuffle([...BOT_POOL]).slice(0, 4).map((b) => {
+  const bots = shuffle([...BOT_POOL]).slice(0, PLAYERS - 1).map((b) => {
     const grid = generateCard();
     const nums = new Set(grid.flat().filter(Boolean));
-    return { ...b, nums, remaining: 15 };
+    return { ...b, nums, remaining: 15, coins: 30 + rand(920) };
   });
 
   const cards = [];
@@ -152,6 +205,8 @@ function newGame() {
     current: null,
     cards,
     bots,
+    bet: settings.bet,
+    pot: settings.bet * PLAYERS,
     state: "playing", // playing | paused | over
     timer: null,
   };
@@ -166,20 +221,20 @@ function renderBots() {
   // сначала — сама игрока ("Вы")
   const meLeft = Math.min(...game.cards.map((c) => c.remaining));
   const me = document.createElement("div");
-  me.className = "bot me";
+  me.className = "bot wood-plate me";
   me.id = "bot-me";
   me.innerHTML = `
-    <div class="bot-ava" style="background:#f0d9a8">🌷</div>
+    <div class="bot-ava" style="background:#f0d9a8">🌷<i class="bot-coins">${money}</i></div>
     <div class="bot-name">Вы</div>
     <div class="bot-left">🃏 ${meLeft}</div>`;
   wrap.appendChild(me);
 
   game.bots.forEach((b, i) => {
     const el = document.createElement("div");
-    el.className = "bot";
+    el.className = "bot wood-plate";
     el.id = "bot-" + i;
     el.innerHTML = `
-      <div class="bot-ava" style="background:${b.color}">${b.emoji}</div>
+      <div class="bot-ava" style="background:${b.color}">${b.emoji}<i class="bot-coins">${b.coins}</i></div>
       <div class="bot-name">${b.name}</div>
       <div class="bot-left">🃏 ${b.remaining}</div>`;
     wrap.appendChild(el);
@@ -246,14 +301,7 @@ function updateHints() {
 
 function updateTop() {
   $("bagCount").textContent = game.bag.length;
-  const rec = $("recent");
-  rec.innerHTML = "";
-  game.recent.slice(-3).forEach((n) => {
-    const el = document.createElement("div");
-    el.className = "mini";
-    el.textContent = n;
-    rec.appendChild(el);
-  });
+  $("recent").innerHTML = game.recent.slice(-3).map(barrelSVG).join("");
 }
 
 /* ================= ХОД ИГРЫ ================= */
@@ -273,7 +321,7 @@ function drawNumber() {
   game.drawn.add(n);
 
   const barrel = $("barrel");
-  $("currentNum").textContent = n;
+  setBarrelNum(barrel, n);
   barrel.classList.remove("pop");
   void barrel.offsetWidth;
   barrel.classList.add("pop");
@@ -330,11 +378,21 @@ function endGame() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
+function showEndMoney(delta) {
+  const el = $("endMoney");
+  el.textContent = (delta > 0 ? "+" : "−") + Math.abs(delta) + " 🪙";
+  el.className = "end-money " + (delta > 0 ? "win" : "lose");
+  $("endBalance").textContent = money;
+}
+
 function playerWins() {
   if (game.state === "over") return;
   endGame();
+  money += game.pot;
+  saveMoney();
   $("endEmoji").textContent = "🎉";
   $("endText").textContent = "Вы выиграли!";
+  showEndMoney(game.pot - game.bet);
   $("endOverlay").classList.remove("hidden");
   sndWin();
   speak("Поздравляем! Вы выиграли!");
@@ -346,6 +404,7 @@ function botWins(bot) {
   endGame();
   $("endEmoji").textContent = "😊";
   $("endText").textContent = `Выиграл${bot.f ? "а" : ""} ${bot.name}. Повезёт в следующий раз!`;
+  showEndMoney(-game.bet);
   $("endOverlay").classList.remove("hidden");
   sndLose();
 }
@@ -386,6 +445,7 @@ function exitToMenu() {
   $("boardOverlay").classList.add("hidden");
   $("gameScreen").classList.add("hidden");
   $("startScreen").classList.remove("hidden");
+  syncMenu();
   releaseWakeLock();
 }
 
@@ -406,11 +466,19 @@ document.addEventListener("visibilitychange", () => {
 /* ================= СТАРТ ИГРЫ ================= */
 
 function startGame() {
+  // не хватает монет на ставку — в меню за подарком
+  settings.bet = Math.max(1, Math.min(settings.bet, money));
+  if (money < settings.bet || money < 1) { exitToMenu(); return; }
+
   newGame();
+  money -= game.bet;
+  saveMoney();
+
   $("startScreen").classList.add("hidden");
   $("gameScreen").classList.remove("hidden");
   $("endOverlay").classList.add("hidden");
-  $("currentNum").textContent = "–";
+  $("barrel").innerHTML = barrelSVG("–");
+  $("potView").textContent = game.pot;
   $("btnPause").textContent = "⏸";
   $("pausedBanner").classList.add("hidden");
   renderBots();
@@ -436,6 +504,17 @@ function showBoard() {
   }
   setPaused(true);
   $("boardOverlay").classList.remove("hidden");
+}
+
+/* ================= МЕНЮ: БАЛАНС И СТАВКА ================= */
+
+function syncMenu() {
+  settings.bet = Math.max(1, Math.min(settings.bet, Math.max(1, money)));
+  $("menuBalance").textContent = money;
+  $("betValue").textContent = settings.bet;
+  $("potPreview").textContent = settings.bet * PLAYERS;
+  $("btnGift").classList.toggle("hidden", money >= 5);
+  $("btnPlay").disabled = money < 1;
 }
 
 /* ================= НАСТРОЙКИ UI ================= */
@@ -475,6 +554,24 @@ function init() {
   bindToggle("setVoice", "voice");
   bindToggle("setSound", "sound");
   bindToggle("setHints", "hints");
+
+  // логотип-бочонок и ставка
+  $("menuBarrel").innerHTML = barrelSVG(90);
+  document.querySelectorAll(".tile").forEach((t) => {
+    t.addEventListener("click", () => {
+      settings.bet += +t.dataset.d;
+      saveSettings();
+      syncMenu();
+      sndChip();
+    });
+  });
+  $("btnGift").addEventListener("click", () => {
+    money += 100;
+    saveMoney();
+    syncMenu();
+    sndWin();
+  });
+  syncMenu();
 
   $("btnPlay").addEventListener("click", startGame);
   $("btnAgain").addEventListener("click", startGame);

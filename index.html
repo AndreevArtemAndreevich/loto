@@ -18,12 +18,29 @@
 <!-- ЭКРАН МЕНЮ -->
 <div id="startScreen" class="screen">
   <div class="menu-box">
-    <div class="menu-barrel">ЛОТО</div>
+    <div class="balance-plate wood-plate">
+      <span class="coin"></span><b id="menuBalance">200</b>
+    </div>
+
+    <div class="menu-barrel" id="menuBarrel"></div>
     <h1 class="menu-title">Русское Лото</h1>
 
-    <button id="btnPlay" class="btn-big">▶ Играть</button>
+    <div class="bet-box wood-plate">
+      <div class="bet-title">Ставка на игру</div>
+      <div class="bet-row">
+        <button class="tile" data-d="-5">−5</button>
+        <button class="tile" data-d="-1">−1</button>
+        <div class="bet-value"><span class="coin"></span><b id="betValue">5</b></div>
+        <button class="tile" data-d="1">+1</button>
+        <button class="tile" data-d="5">+5</button>
+      </div>
+      <div class="bet-pot">Банк игры: <span class="coin coin-s"></span> <b id="potPreview">25</b></div>
+    </div>
 
-    <div class="settings">
+    <button id="btnPlay" class="btn-big">▶ Играть</button>
+    <button id="btnGift" class="btn-big btn-gift hidden">🎁 Подарок +100</button>
+
+    <div class="settings wood-plate">
       <div class="setting-row">
         <span class="setting-label">Карточки</span>
         <div class="segmented" id="setCards">
@@ -60,11 +77,29 @@
 <div id="gameScreen" class="screen hidden">
   <header class="topbar">
     <div class="top-left">
-      <div class="bag" title="Осталось бочонков в мешке">🛍️<span id="bagCount">90</span></div>
-      <div class="recent" id="recent"></div>
+      <div class="plate wood-plate" title="Осталось бочонков в мешке">
+        <svg class="bag-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <radialGradient id="bagg" cx="40%" cy="30%" r="80%">
+              <stop offset="0" stop-color="#c99a5e"/>
+              <stop offset=".7" stop-color="#9a6a33"/>
+              <stop offset="1" stop-color="#75491c"/>
+            </radialGradient>
+          </defs>
+          <path d="M32 21 C15 26 9 39 9 47 C9 57 19 61 32 61 C45 61 55 57 55 47 C55 39 49 26 32 21 Z" fill="url(#bagg)" stroke="#54330f" stroke-width="2"/>
+          <path d="M24 14 Q32 9 40 14 L38 22 Q32 19 26 22 Z" fill="#a87840" stroke="#54330f" stroke-width="2"/>
+          <rect x="23" y="19" width="18" height="5" rx="2.5" fill="#e8b866" stroke="#54330f" stroke-width="1.5"/>
+          <ellipse cx="24" cy="34" rx="8" ry="4.5" fill="#ffe9c4" opacity=".28" transform="rotate(-30 24 34)"/>
+        </svg>
+        <b id="bagCount">90</b>
+      </div>
+      <div class="plate wood-plate" title="Банк игры">
+        <span class="coin"></span><b id="potView">25</b>
+      </div>
     </div>
     <div class="barrel-wrap">
-      <div class="barrel" id="barrel"><span id="currentNum">–</span></div>
+      <div class="barrel" id="barrel"></div>
+      <div class="recent" id="recent"></div>
     </div>
     <div class="top-right">
       <button class="btn-icon" id="btnBoard" title="Все выпавшие числа">☰</button>
@@ -93,6 +128,7 @@
 <div id="exitOverlay" class="overlay hidden">
   <div class="overlay-box">
     <h2>Закончить игру?</h2>
+    <p class="overlay-note">Ставка не вернётся</p>
     <div class="overlay-buttons">
       <button class="btn-big btn-secondary" id="btnExitNo">Нет</button>
       <button class="btn-big" id="btnExitYes">Да</button>
@@ -105,6 +141,8 @@
   <div class="overlay-box">
     <div class="end-emoji" id="endEmoji">🎉</div>
     <h2 id="endText">Вы выиграли!</h2>
+    <div class="end-money" id="endMoney"></div>
+    <div class="end-balance">Монет: <span class="coin coin-s"></span> <b id="endBalance">0</b></div>
     <div class="overlay-buttons">
       <button class="btn-big" id="btnAgain">Играть ещё</button>
       <button class="btn-big btn-secondary" id="btnMenu">В меню</button>

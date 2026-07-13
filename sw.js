@@ -1,11 +1,13 @@
 "use strict";
 
-const CACHE = "loto-v1";
+const CACHE = "loto-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./css/style.css",
   "./js/game.js",
+  "./assets/wood.svg",
+  "./assets/paper.svg",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
