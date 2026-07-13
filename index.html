@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#8a5a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Русское Лото</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ЭКРАН МЕНЮ -->
+<div id="startScreen" class="screen">
+  <div class="menu-box">
+    <div class="menu-barrel">ЛОТО</div>
+    <h1 class="menu-title">Русское Лото</h1>
+
+    <button id="btnPlay" class="btn-big">▶ Играть</button>
+
+    <div class="settings">
+      <div class="setting-row">
+        <span class="setting-label">Карточки</span>
+        <div class="segmented" id="setCards">
+          <button data-v="1">1</button>
+          <button data-v="2">2</button>
+          <button data-v="3">3</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Скорость</span>
+        <div class="segmented" id="setSpeed">
+          <button data-v="slow">Медленно</button>
+          <button data-v="mid">Средне</button>
+          <button data-v="fast">Быстро</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Голос диктора</span>
+        <button class="toggle" id="setVoice"></button>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Звуки</span>
+        <button class="toggle" id="setSound"></button>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Подсказки</span>
+        <button class="toggle" id="setHints"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ЭКРАН ИГРЫ -->
+<div id="gameScreen" class="screen hidden">
+  <header class="topbar">
+    <div class="top-left">
+      <div class="bag" title="Осталось бочонков в мешке">🛍️<span id="bagCount">90</span></div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="barrel-wrap">
+      <div class="barrel" id="barrel"><span id="currentNum">–</span></div>
+    </div>
+    <div class="top-right">
+      <button class="btn-icon" id="btnBoard" title="Все выпавшие числа">☰</button>
+      <button class="btn-icon" id="btnPause" title="Пауза">⏸</button>
+      <button class="btn-icon" id="btnExit" title="Выход">✕</button>
+    </div>
+  </header>
+
+  <div class="bots" id="bots"></div>
+
+  <main class="cards" id="cards"></main>
+
+  <div class="paused-banner hidden" id="pausedBanner">⏸ Пауза — нажмите ▶ чтобы продолжить</div>
+</div>
+
+<!-- ТАБЛО ВЫПАВШИХ ЧИСЕЛ -->
+<div id="boardOverlay" class="overlay hidden">
+  <div class="overlay-box">
+    <h2>Выпавшие числа</h2>
+    <div class="board-grid" id="boardGrid"></div>
+    <button class="btn-big" id="btnBoardClose">Закрыть</button>
+  </div>
+</div>
+
+<!-- ПОДТВЕРЖДЕНИЕ ВЫХОДА -->
+<div id="exitOverlay" class="overlay hidden">
+  <div class="overlay-box">
+    <h2>Закончить игру?</h2>
+    <div class="overlay-buttons">
+      <button class="btn-big btn-secondary" id="btnExitNo">Нет</button>
+      <button class="btn-big" id="btnExitYes">Да</button>
+    </div>
+  </div>
+</div>
+
+<!-- КОНЕЦ ИГРЫ -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="overlay-box">
+    <div class="end-emoji" id="endEmoji">🎉</div>
+    <h2 id="endText">Вы выиграли!</h2>
+    <div class="overlay-buttons">
+      <button class="btn-big" id="btnAgain">Играть ещё</button>
+      <button class="btn-big btn-secondary" id="btnMenu">В меню</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>
